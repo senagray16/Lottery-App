@@ -1,6 +1,9 @@
+import java.io.*;
 import java.util.*;
 
 public class Main{
+    private final String FILE_NAME = "Info.txt";
+
     Scanner scanner = new Scanner(System.in);
     Random rand = new Random();
 
@@ -9,6 +12,55 @@ public class Main{
     HashMap<String,Participant> Data = new HashMap<>();
 
     ArrayList<String> WinnerList = new ArrayList<>();
+
+    public void FileFunction() {
+        File file = new File(FILE_NAME);
+        if (!file.exists()) {
+            try {
+                file.createNewFile();
+            } catch (IOException e) {
+                System.out.println("Errore while creating the file");
+            }
+            return;
+        }
+
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) continue;
+
+                String[] parts = line.split("\\|");
+                if (parts.length < 3) continue;
+
+                String UniqueID = parts[0].trim();
+                String Name = parts[1].trim();
+                String[] numTokens = parts[2].split(",");
+
+                ArrayList<Integer> numbers = new ArrayList<>();
+                for (String token : numTokens) {
+                    numbers.add(Integer.parseInt(token.trim()));
+                }
+
+                Participant par = new Participant(Name, UniqueID, numbers);
+                Data.put(UniqueID, par);
+            }
+        } catch (IOException e) {
+            System.out.println("Error reading Info.txt: " + e.getMessage());
+        }
+
+    }
+    public void AddToFile(Participant par) {
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(FILE_NAME, true))) {
+            String nums = par.LotteryNumber.get(0) + "," +
+                    par.LotteryNumber.get(1) + "," +
+                    par.LotteryNumber.get(2);
+            writer.write(par.UniqueID + "|" + par.Name + "|" + nums);
+            writer.newLine();
+        } catch (IOException e) {
+            System.out.println("Error saving to Info.txt: " + e.getMessage());
+        }
+    }
 
     public void Register(){
         System.out.print("Enter your Name: ");
@@ -19,10 +71,11 @@ public class Main{
         String UniqueID = "";
         while (a){
             System.out.print("Entery your UniqueID please: ");
-            UniqueID = scanner.nextLine();
+            UniqueID = scanner.next();
 
             if (Data.containsKey(UniqueID)){
                 System.out.println("This key already exist.");
+                return;
             }else if(UniqueID.isEmpty()){
                 System.out.println("You didn't Enter anything");
             }else{
@@ -47,6 +100,7 @@ public class Main{
         }
         Participant par = new Participant(Name,UniqueID,numbers);
         Data.put(UniqueID,par);
+        AddToFile(par);
         System.out.println("Name "+Name+" :Unique ID "+UniqueID + "Is Created");
     }
     public void Generate(){
@@ -127,6 +181,7 @@ public class Main{
 
 
     public void main(String[] args){
+        FileFunction();
         int var = 0;
         while(var != 6){
             System.out.println("--------------------------");
@@ -160,6 +215,5 @@ public class Main{
                     break;
             }
         }
-
     }
 }
